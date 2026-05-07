@@ -18,7 +18,6 @@
 
 // SKÄRMKONSTANTER
 
-
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
 #define OLED_RESET -1
@@ -27,19 +26,16 @@
 
 // PINNAR
 
-
 #define BUTTON_PIN 2
 
 
 // OBJEKT
-
 
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 Servo myServo;
 
 
 // SERIELL DATA OCH STYRNING
-
 
 String incoming = "";
 char direction = 'S';
@@ -52,7 +48,6 @@ int handY = -1;
 
 // TIDSVARIABLER
 
-
 unsigned long lastMoveTime = 0;
 unsigned long lastDisplayUpdate = 0;
 unsigned long lastGameUpdate = 0;
@@ -61,7 +56,6 @@ const int CAMERA_WIDTH = 640;
 
 
 // SPELVARIABLER
-
 
 int playerX = 54;
 const int playerY = 56;
@@ -79,25 +73,54 @@ int score = 0;
 int lastButtonState = HIGH;
 
 
-
 // HJÄLPFUNKTIONER
 
 /*
- * Räknar ut hur snabbt servon ska uppdateras.
+ * Function: getDelayFromSpeed
+ * Description:
+ * Räknar ut hur lång fördröjningen ska vara mellan
+ * servons rörelser baserat på hastighetsnivån.
+ *
+ * Parameters:
+ * - s -> hastighetsnivå mellan 1 och 10
+ *
+ * Returns:
+ * - Fördröjning i millisekunder
  */
 int getDelayFromSpeed(int s) {
   return map(s, 1, 10, 35, 8);
 }
 
+
 /*
- * Räknar ut hur stora steg servon ska ta.
+ * Function: getStepSizeFromSpeed
+ * Description:
+ * Räknar ut hur stora steg servon ska ta baserat
+ * på hastighetsnivån.
+ *
+ * Parameters:
+ * - s -> hastighetsnivå mellan 1 och 10
+ *
+ * Returns:
+ * - Stegstorlek för servons rörelse
  */
 int getStepSizeFromSpeed(int s) {
   return map(s, 1, 10, 1, 5);
 }
 
+
 /*
- * Gör om riktningstecken till text.
+ * Function: directionText
+ * Description:
+ * Gör om riktningstecken till text som visas på OLED-skärmen.
+ *
+ * Parameters:
+ * - d -> riktningstecken, till exempel 'R', 'L' eller 'S'
+ *
+ * Returns:
+ * - "HOGER"   -> om riktningen är 'R'
+ * - "VANSTER" -> om riktningen är 'L'
+ * - "STOPP"   -> om ingen rörelse sker
  */
 const char* directionText(char d) {
   if (d == 'R') return "HOGER";
@@ -106,34 +129,68 @@ const char* directionText(char d) {
 }
 
 
-
 // INITIERINGSFUNKTIONER
 
-
 /*
- * Startar seriell kommunikation.
+ * Function: setupSerial
+ * Description:
+ * Startar seriell kommunikation mellan Arduino och datorn.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void setupSerial() {
   Serial.begin(9600);
 }
 
+
 /*
- * Startar knappen.
+ * Function: setupButton
+ * Description:
+ * Ställer in knappen som input med intern pullup-resistor.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void setupButton() {
   pinMode(BUTTON_PIN, INPUT_PULLUP);
 }
 
+
 /*
- * Startar servon.
+ * Function: setupServo
+ * Description:
+ * Kopplar servon till pin 9 och sätter startvinkeln.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void setupServo() {
   myServo.attach(9);
   myServo.write(anglePos);
 }
 
+
 /*
- * Startar OLED-skärmen.
+ * Function: setupOLED
+ * Description:
+ * Startar OLED-skärmen och stoppar programmet om
+ * skärmen inte kan startas.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void setupOLED() {
   Wire.begin();
@@ -144,8 +201,17 @@ void setupOLED() {
   }
 }
 
+
 /*
- * Visar starttext på OLED-skärmen.
+ * Function: showStartupScreen
+ * Description:
+ * Visar en starttext på OLED-skärmen när systemet startar.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void showStartupScreen() {
   display.clearDisplay();
@@ -157,8 +223,17 @@ void showStartupScreen() {
   delay(1000);
 }
 
+
 /*
- * Startar slumpgeneratorn.
+ * Function: setupRandom
+ * Description:
+ * Startar slumpgeneratorn så att fienden får olika positioner.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void setupRandom() {
   randomSeed(analogRead(A0));
@@ -167,17 +242,34 @@ void setupRandom() {
 
 // SPELFUNKTIONER
 
-
 /*
- * Återställer fienden till toppen av skärmen.
+ * Function: resetEnemy
+ * Description:
+ * Återställer fienden till toppen av skärmen och ger den
+ * en slumpad x-position.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void resetEnemy() {
   enemyX = random(0, SCREEN_WIDTH - enemyW);
   enemyY = 0;
 }
 
+
 /*
- * Återställer hela spelet.
+ * Function: resetGame
+ * Description:
+ * Återställer hela spelet till startläge.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void resetGame() {
   gameOver = false;
@@ -187,8 +279,18 @@ void resetGame() {
   resetEnemy();
 }
 
+
 /*
- * Kontrollerar om spelaren träffar fienden.
+ * Function: checkCollision
+ * Description:
+ * Kontrollerar om spelaren kolliderar med fienden.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - true  -> spelaren träffar fienden
+ * - false -> ingen kollision
  */
 bool checkCollision() {
   if (playerX + playerW <= enemyX) return false;
@@ -198,8 +300,19 @@ bool checkCollision() {
   return true;
 }
 
+
 /*
- * Uppdaterar spelet.
+ * Function: updateGame
+ * Description:
+ * Uppdaterar spelet genom att flytta fienden nedåt,
+ * öka poängen när fienden passerar skärmen och kontrollera
+ * om spelaren kolliderar med fienden.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void updateGame() {
   if (gameOver) return;
@@ -221,12 +334,20 @@ void updateGame() {
 }
 
 
-
 // OLED-FUNKTION
 
-
 /*
- * Ritar allt på OLED-skärmen.
+ * Function: drawOLED
+ * Description:
+ * Ritar spelets grafik på OLED-skärmen, till exempel poäng,
+ * servovinkel, riktning, spelare och fiende. Om spelet är
+ * slut visas Game Over-skärmen.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void drawOLED() {
   display.clearDisplay();
@@ -273,17 +394,20 @@ void drawOLED() {
 
 // SERIELL KOMMUNIKATION
 
-
 /*
- * Läser data från Python.
+ * Function: readSerialData
+ * Description:
+ * Läser data från Python via Serial. Datan ska innehålla
+ * riktning, hastighet, handens x-position och handens y-position.
  *
  * Format:
  * R,5,923,412
  *
- * R = riktning
- * 5 = hastighet
- * 923 = handX
- * 412 = handY
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void readSerialData() {
   if (!Serial.available()) return;
@@ -325,11 +449,19 @@ void readSerialData() {
 }
 
 
-
 // SERVOFUNKTION
 
 /*
- * Uppdaterar servons position beroende på riktning.
+ * Function: updateServo
+ * Description:
+ * Uppdaterar servons position beroende på mottagen riktning
+ * och hastighetsnivå.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void updateServo() {
   int moveDelay = getDelayFromSpeed(speedLevel);
@@ -350,13 +482,19 @@ void updateServo() {
 }
 
 
-
 // KNAPPFUNKTION
 
-
 /*
- * Läser knapptryck.
- * Om knappen trycks ner startas spelet om.
+ * Function: checkButton
+ * Description:
+ * Läser knappens tillstånd. Om knappen precis har tryckts
+ * ner återställs spelet.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
  */
 void checkButton() {
   int buttonState = digitalRead(BUTTON_PIN);
@@ -369,10 +507,20 @@ void checkButton() {
 }
 
 
-
 // SETUP
 
-
+/*
+ * Function: setup
+ * Description:
+ * Körs en gång när Arduino startar. Funktionen startar
+ * Serial, knapp, servo, OLED, slumpgenerator och spelet.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
+ */
 void setup() {
   setupSerial();
   setupButton();
@@ -386,10 +534,21 @@ void setup() {
 }
 
 
-
 // LOOP
 
-
+/*
+ * Function: loop
+ * Description:
+ * Körs hela tiden efter setup. Funktionen läser serial-data,
+ * kontrollerar knappen, uppdaterar servo, uppdaterar spelet
+ * och ritar OLED-skärmen.
+ *
+ * Parameters:
+ * - None
+ *
+ * Returns:
+ * - None
+ */
 void loop() {
   readSerialData();
   checkButton();
